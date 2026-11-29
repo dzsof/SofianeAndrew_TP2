@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.Random;
 
 public class Partie {
- 
+
 
     private Random random = new Random();
     private int niveau = 0;
@@ -40,10 +40,9 @@ public class Partie {
 
     private TypeProjectile typeProjectile = TypeProjectile.ETOILE;
     private double tempsDepuisTir = DELAI_TIR;
-    private double DUREE_AFFICHAGE_NIVEAU = 4;
+    private double tempsAffichageNiveau = 4;
     private double tempsFinPartie = 0;
     private boolean partiePerdue = false;
-
 
 
     // Modes activés par le clavier
@@ -70,8 +69,10 @@ public class Partie {
         baril = new Baril();
         decor = new Decor();
         tempsApparition = 0;
-        DUREE_AFFICHAGE_NIVEAU = 0;
+        // Afficher le numéro du niveau pendant 4 secondes
+        tempsAffichageNiveau = 4;
     }
+
     private void creerPoissonsEnnemis() {
 
         int nombre = random.nextInt(5) + 1;
@@ -84,9 +85,10 @@ public class Partie {
     }
 
     // Mettre à jour les déplacements de Gontrand et des poissons ennemis
-    public void update(double deltaTemps) { if (enPause) {
-        return;
-    }
+    public void update(double deltaTemps) {
+        if (enPause) {
+            return;
+        }
 
         // Partie perdue : on attend seulement la fin du message
         if (partiePerdue) {
@@ -94,7 +96,7 @@ public class Partie {
             return;
         }
 
-        DUREE_AFFICHAGE_NIVEAU -= deltaTemps;
+        tempsAffichageNiveau -= deltaTemps;
         tempsDepuisTir += deltaTemps;
 
         gontrand.update(deltaTemps, camera);
@@ -126,7 +128,7 @@ public class Partie {
         for (var poisson : poissons) {
             poisson.draw(context, camera);
         }
-        for  (var projectile : projectiles) {
+        for (var projectile : projectiles) {
             projectile.draw(context, camera);
         }
         gontrand.draw(context, camera);
@@ -141,7 +143,7 @@ public class Partie {
         }
 
         dessinerInterface(context);
-        if (DUREE_AFFICHAGE_NIVEAU > 0) {
+        if (tempsAffichageNiveau > 0) {
             dessinerMessage(context, "NIVEAU " + niveau, Color.WHITE);
         }
         if (partiePerdue) {
@@ -154,15 +156,6 @@ public class Partie {
             context.fillRect(0, 0, MainJavaFx.WIDTH, MainJavaFx.HEIGHT);
             dessinerMessage(context, "PAUSE", Color.WHITE);
         }
-    }
-
-    private void dernierMessage(GraphicsContext context, String texte, Color couleur) {
-        context.save();
-        context.setFill(couleur);
-        context.setFont(new Font(60));
-        context.setTextAlign(TextAlignment.CENTER);
-        context.fillText(texte, MainJavaFx.WIDTH / 2.0, MainJavaFx.HEIGHT / 2.0);
-        context.restore();
     }
 
     // Barre de vie et projectile actuel, en haut à gauche
@@ -180,6 +173,7 @@ public class Partie {
 
         context.drawImage(typeProjectile.getImage(), x + LARGEUR_BARRE_VIE + 15, y - 5, 30, 30);
     }
+
     private void dessinerDebug(GraphicsContext context) {
         // Rectangles de collision
         gontrand.drawDebug(context, camera);
@@ -208,6 +202,7 @@ public class Partie {
         context.fillText("Projectiles : " + projectiles.size(), 10, 68);
         context.fillText("Position : " + Math.round(pourcentage) + " %", 10, 86);
     }
+
     // Flèches du champ électrique aux 50 px, seulement dans la partie visible
     private void dessinerChamp(GraphicsContext context) {
         for (double x = 0; x < LARGEUR_NIVEAU; x += 50) {
@@ -217,7 +212,10 @@ public class Partie {
             for (double y = 0; y < MainJavaFx.HEIGHT; y += 50) {
                 var positionMonde = new Point2D(x, y);
                 var positionEcran = camera.versEcran(positionMonde);
-                Point2D champ = champElectrique(poissons, positionMonde);
+
+                // Orienter le champ électrique vers les poissons chargés négativement
+                Point2D champ = champElectrique(poissons, positionMonde).multiply(-1);
+
                 UtilitairesDessins.dessinerVecteurForce(positionEcran, champ, context);
             }
         }
@@ -258,6 +256,7 @@ public class Partie {
         context.fillText(texte, MainJavaFx.WIDTH / 2.0, MainJavaFx.HEIGHT / 2.0);
         context.restore();
     }
+
     private void changerProjectileAuHasard() {
         TypeProjectile[] types = TypeProjectile.values();
         TypeProjectile nouveau;
@@ -284,8 +283,10 @@ public class Partie {
             poisson.update(deltaTemps);
         }
 
-        // Retirer les poissons sortis à gauche de la caméra (mémoire)
-        poissons.removeIf(poisson -> poisson.droite() < camera.getX());
+        // Retirer les poissons sortis à gauche de la caméra et les poissons qui ne peuvent plus revenir à l'écran
+        poissons.removeIf(poisson -> poisson.droite() < camera.getX()
+                || poisson.bas() < 0
+                || poisson.haut() > MainJavaFx.HEIGHT);
     }
 
     private void gererTir() {
@@ -348,11 +349,17 @@ public class Partie {
         }
         return false;
     }
+
     /**
      * Appelée par MainJavaFx une seule fois par appui (pas de répétition
      * quand on tient la touche), pour les touches qui basculent un mode.
      */
     public void toucheAppuyee(KeyCode code) {
+        // Désactiver les commandes lorsque la partie est perdue
+        if (partiePerdue) {
+            return;
+        }
+
         switch (code) {
             case P -> enPause = !enPause;
             case D -> modeDebug = !modeDebug;
@@ -362,9 +369,11 @@ public class Partie {
             case E -> typeProjectile = TypeProjectile.SARDINE;
             case R -> gontrand.redonnerVies();
             case T -> nouveauNiveau();
-            default -> { }
+            default -> {
+            }
         }
     }
+
     /**
      * @return vrai quand le message FIN DE PARTIE a été affiché 3 secondes
      */

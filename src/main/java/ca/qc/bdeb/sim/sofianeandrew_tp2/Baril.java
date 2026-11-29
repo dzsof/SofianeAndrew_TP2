@@ -1,14 +1,13 @@
 package ca.qc.bdeb.sim.sofianeandrew_tp2;
 
 import javafx.geometry.Point2D;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 
 import java.util.Random;
 
 public class Baril extends ObjetDuJeu {
 
-     private static final Image IMAGE_FERME = new Image("/Image/baril.png");
+    private static final Image IMAGE_FERME = new Image("/Image/baril.png");
     private static final Image IMAGE_OUVERT = new Image("/Image/baril-ouvert.png");
     private static final double PERIODE = 3;
 

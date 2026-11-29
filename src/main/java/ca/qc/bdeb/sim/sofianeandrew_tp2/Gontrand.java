@@ -7,8 +7,8 @@ import javafx.scene.input.KeyCode;
 
 public class Gontrand extends ObjetDuJeu {
     // L'attribut "image" vient d'ObjetDuJeu : on ne le redéclare pas ici
-    private Image imageAvant;
-    private Image imageTouche;
+    private final Image imageAvant;
+    private final Image imageTouche;
     public static final int VIES_MAX = 4;
 
     private static final double ACCELERATION = 1000;
@@ -134,8 +134,8 @@ public class Gontrand extends ObjetDuJeu {
             return;
         }
 
-        // Cas normal : image vers l'avant s'il avance, sinon l'image de base
-        Image imageActuelle = velocite.getX() > 0 ? imageAvant : image;
+        // Cas normal : image vers l'avant s'il avance en haut comme en bas, sinon l'image de base
+        Image imageActuelle = velocite.magnitude() > 0 ? imageAvant : image;
         dessinerImage(context, camera, imageActuelle);
     }
 }

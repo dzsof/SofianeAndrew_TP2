@@ -1,5 +1,6 @@
 package ca.qc.bdeb.sim.sofianeandrew_tp2;
 
+import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
@@ -7,7 +8,6 @@ import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
-import javafx.animation.AnimationTimer;
 
 import java.io.IOException;
 

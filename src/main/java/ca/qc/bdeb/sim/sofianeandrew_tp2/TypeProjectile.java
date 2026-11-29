@@ -10,7 +10,7 @@ public enum TypeProjectile {
     private final Image image;
 
 
-    TypeProjectile( String chemin) {
+    TypeProjectile(String chemin) {
         image = new Image(chemin);
     }
 

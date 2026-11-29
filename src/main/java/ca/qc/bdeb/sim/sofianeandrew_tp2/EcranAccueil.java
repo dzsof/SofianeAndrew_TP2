@@ -4,10 +4,10 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
 public class EcranAccueil extends VBox {
@@ -37,6 +37,7 @@ public class EcranAccueil extends VBox {
         setBackground(new Background(new BackgroundFill(Color.web("#2A7FFF"), null, null)));
         getChildren().addAll(imgView, boutons);
     }
+
     public Button getBtnJouer() {
         return btnJouer;
     }

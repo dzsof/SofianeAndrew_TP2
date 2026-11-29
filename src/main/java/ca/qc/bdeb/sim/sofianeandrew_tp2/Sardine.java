@@ -49,10 +49,10 @@ public class Sardine extends Projectile {
 
     // Rebondir sur le haut et le bas de l'écran
     private void rebondir() {
-        if (haut() < 0) {
+        if (haut() <= 0) {
             position = new Point2D(position.getX(), 0);
             velocite = new Point2D(velocite.getX(), Math.abs(velocite.getY()));
-        } else if (bas() > MainJavaFx.HEIGHT) {
+        } else if (bas() >= MainJavaFx.HEIGHT) {
             position = new Point2D(position.getX(), MainJavaFx.HEIGHT - taille.getY());
             velocite = new Point2D(velocite.getX(), -Math.abs(velocite.getY()));
         }

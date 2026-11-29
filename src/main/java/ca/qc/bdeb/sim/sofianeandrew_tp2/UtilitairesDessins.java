@@ -1,4 +1,5 @@
 package ca.qc.bdeb.sim.sofianeandrew_tp2;
+
 import javafx.geometry.Point2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
@@ -9,7 +10,8 @@ import javafx.scene.paint.Color;
  */
 public class UtilitairesDessins {
     // Classe de méthodes static seulement, pas d'instances autorisées
-    private UtilitairesDessins() {}
+    private UtilitairesDessins() {
+    }
 
     /**
      * Dessine le vecteur fourni à partir d'un certain point sur l'écran.
@@ -54,9 +56,9 @@ public class UtilitairesDessins {
 
         // Magnitude proche de zéro : pas de tête de flèche
         if (vecteur.dotProduct(vecteur) < rayon * rayon) {
-			context.restore();
+            context.restore();
             return;
-		}
+        }
 
         // Corps de la flèche
         context.strokeLine(

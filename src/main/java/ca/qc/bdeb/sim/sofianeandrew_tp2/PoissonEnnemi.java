@@ -1,12 +1,11 @@
 package ca.qc.bdeb.sim.sofianeandrew_tp2;
 
 import javafx.geometry.Point2D;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
+
 import java.util.Random;
 
 public class PoissonEnnemi extends ObjetDuJeu {
-
 
 
     public PoissonEnnemi(int niveau, double xApparition) {
@@ -14,7 +13,7 @@ public class PoissonEnnemi extends ObjetDuJeu {
         var random = new Random();
 
         // Choisir une image de poisson au hasard
-        int numero = random.nextInt(1,6);
+        int numero = random.nextInt(1, 6);
         image = new Image("/Image/poisson" + numero + ".png");
 
         // Calculer la taille en conservant les proportions de l'image

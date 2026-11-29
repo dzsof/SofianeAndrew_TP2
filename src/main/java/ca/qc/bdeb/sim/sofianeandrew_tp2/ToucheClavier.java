@@ -1,6 +1,7 @@
 package ca.qc.bdeb.sim.sofianeandrew_tp2;
 
 import javafx.scene.input.KeyCode;
+
 import java.util.HashSet;
 import java.util.Set;
 

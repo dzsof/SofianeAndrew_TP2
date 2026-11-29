@@ -1,7 +1,6 @@
 package ca.qc.bdeb.sim.sofianeandrew_tp2;
 
 import javafx.geometry.Point2D;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 
 
