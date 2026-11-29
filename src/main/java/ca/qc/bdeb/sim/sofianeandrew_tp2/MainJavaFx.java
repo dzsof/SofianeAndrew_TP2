@@ -3,6 +3,7 @@ package ca.qc.bdeb.sim.sofianeandrew_tp2;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
@@ -16,7 +17,6 @@ public class MainJavaFx extends Application {
     public static final int HEIGHT = 520;
     private Stage stage;
 
-
     @Override
     public void start(Stage stage) throws IOException {
 
@@ -26,6 +26,10 @@ public class MainJavaFx extends Application {
         stage.setResizable(false);
 
         stage.setTitle("Gontrand le Flétan");
+
+        // Petit logo en haut à gauche de la fenêtre
+        stage.getIcons().add(new Image("/Image/gontrand.png"));
+
         afficherAccueil();
         stage.show();
     }
@@ -77,13 +81,14 @@ public class MainJavaFx extends Application {
 
         // Créer une nouvelle partie
         var partie = new Partie();
-        // Évite qu'une touche reste considérée comme appuyée lorsqu'on quitte ou commence une nouvelle partie.
+
+        // Évite qu'une touche reste considérée comme appuyée lorsqu'on quitte ou commence une nouvelle partie
         ToucheClavier.reset();
 
         // Créer l'animation du jeu
         var timer = new AnimationTimer() {
 
-            // Met le temps en nanosecondes
+            // Temps en nanosecondes
             long dernierTemps = System.nanoTime();
 
             @Override
@@ -96,24 +101,41 @@ public class MainJavaFx extends Application {
                 partie.draw(context);
 
                 dernierTemps = temps;
+
+                // Après les 3 secondes de FIN DE PARTIE, retour automatique à l'accueil
+                if (partie.estTerminee()) {
+                    stop();
+                    afficherAccueil();
+                }
             }
         };
 
         // Détecte et mémorise les touches appuyées par le joueur
         scene.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.ESCAPE) {
+            KeyCode code = event.getCode();
+
+            if (code == KeyCode.ESCAPE) {
                 timer.stop();
                 ToucheClavier.reset();
                 afficherAccueil();
-            } else {
-                // Ajoute la touche appuyée à l'ensemble des touches mémorisées
-                ToucheClavier.setKeyPressed(event.getCode(), true);
+                return;
             }
+
+            // Premier appui seulement : évite que P, D ou F basculent plusieurs fois
+            // quand on tient la touche (répétition automatique du clavier)
+            if (!ToucheClavier.isKeyPressed(code)) {
+                partie.toucheAppuyee(code);
+            }
+
+            // Ajoute la touche appuyée à l'ensemble des touches mémorisées
+            ToucheClavier.setKeyPressed(code, true);
         });
 
         // Gérer les touches relâchées
-        scene.setOnKeyReleased(event -> {ToucheClavier.setKeyPressed(event.getCode(), false);});
+        scene.setOnKeyReleased(event -> ToucheClavier.setKeyPressed(event.getCode(), false));
+
         stage.setScene(scene);
         timer.start();
     }
+
 }

@@ -6,24 +6,31 @@ import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 
 public class Gontrand extends ObjetDuJeu {
-
-    private Image image;
+    // L'attribut "image" vient d'ObjetDuJeu : on ne le redéclare pas ici
     private Image imageAvant;
     private Image imageTouche;
-    private int vies = 4;
+    public static final int VIES_MAX = 4;
+
+    private static final double ACCELERATION = 1000;
+    private static final double FREINAGE = 500;
+    private static final double VITESSE_MAX = 300;
+    private static final double DUREE_INVINCIBILITE = 2;
+    private static final double DUREE_CLIGNOTEMENT = 0.25;
+
+    private int vies = VIES_MAX;
+    private double tempsInvincible = 0;
 
     public Gontrand() {
 
         // Les caractéristiques de Gontrand
         taille = new Point2D(102, 90);
-        position = new Point2D(0, (MainJavaFx.HEIGHT - 90) / 2.0);
-        velocite = new Point2D(0, 0);
-        acceleration = new Point2D(0, 0);
 
         // Charger les images de Gontrand, pour plus tard selon son état
         image = new Image("/Image/gontrand.png");
         imageAvant = new Image("/Image/gontrand-avant.png");
         imageTouche = new Image("/Image/gontrand-outch.png");
+
+        recommencerNiveau();
     }
 
     // Calculer l'accélération selon les touches appuyées
@@ -31,13 +38,13 @@ public class Gontrand extends ObjetDuJeu {
 
         if (negatif) {
             // Accélérer vers la gauche ou vers le haut
-            return -1000;
+            return -ACCELERATION;
         } else if (positif) {
             // Accélérer vers la droite ou vers le bas
-            return 1000;
+            return ACCELERATION;
         } else if (vitesse != 0) {
             // Ralentir dans le sens opposé à la vitesse sans dépasser zéro
-            return -Math.signum(vitesse) * Math.min(500, Math.abs(vitesse) / deltaTemps);
+            return -Math.signum(vitesse) * Math.min(FREINAGE, Math.abs(vitesse) / deltaTemps);
         } else {
             // Garder une accélération nulle lorsque Gontrand est immobile
             return 0;
@@ -59,43 +66,76 @@ public class Gontrand extends ObjetDuJeu {
         acceleration = new Point2D(ax, ay);
     }
 
-    @Override
-    public void update(double deltaTemps) {
+    public void update(double deltaTemps, Camera camera) {
 
         // Arrêter la méthode update si le temps écoulé est nul ou négatif pour éviter un calcul mauvais de l'accélération
         if (deltaTemps <= 0) {
             return;
         }
 
+        // Le temps d'invincibilité diminue à chaque image
+        tempsInvincible -= deltaTemps;
+
         // Déterminer l'accélération selon les touches appuyées
         gererTouche(deltaTemps);
 
-        // Mettre à jour la vitesse
-        velocite = velocite.add(acceleration.multiply(deltaTemps));
+        // Vitesse (limitée par limiterVitesse) puis position : physique du parent
+        updatePhysique(deltaTemps);
 
-        // Limiter la vitesse de Gontrand
-        velocite = new Point2D(Math.clamp(velocite.getX(), -300, 300), Math.clamp(velocite.getY(), -300, 300));
+        // Gontrand ne recule pas derrière la caméra et ne sort pas du niveau
+        position = new Point2D(
+                Math.clamp(position.getX(), camera.getX(), Partie.LARGEUR_NIVEAU - taille.getX()),
+                Math.clamp(position.getY(), 0, MainJavaFx.HEIGHT - taille.getY()));
+    }
 
-        // Mettre à jour la position
-        position = position.add(velocite.multiply(deltaTemps));
+    public void recommencerNiveau() {
+        position = new Point2D(0, (MainJavaFx.HEIGHT - taille.getY()) / 2.0);
+        velocite = Point2D.ZERO;
+        acceleration = Point2D.ZERO;
+    }
 
-        // Limiter les coordonnées x et y de Gontrand en tenant compte de sa taille pour pas qu'il puisse sortir de l'écran
-        position = new Point2D(Math.clamp(position.getX(), 0, MainJavaFx.WIDTH - taille.getX()), Math.clamp(position.getY(), 0, MainJavaFx.HEIGHT - taille.getY())
-        );
+    public void toucher() {
+
+        if (tempsInvincible <= 0) {
+            vies--;
+            tempsInvincible = DUREE_INVINCIBILITE;
+        }
+    }
+
+    public int getVies() {
+        return vies;
+    }
+
+    public void redonnerVies() {
+        vies = VIES_MAX;
+    }
+
+    private boolean estInvincible() {
+        return tempsInvincible > 0;
+    }
+
+    // Limiter la vitesse de Gontrand à 300 px/s sur chaque axe
+    @Override
+    protected Point2D limiterVitesse(Point2D vitesse) {
+        return new Point2D(
+                Math.clamp(vitesse.getX(), -VITESSE_MAX, VITESSE_MAX),
+                Math.clamp(vitesse.getY(), -VITESSE_MAX, VITESSE_MAX));
     }
 
     @Override
-    public void draw(GraphicsContext context) {
+    public void draw(GraphicsContext context, Camera camera) {
 
-        // Choisir l'image selon la direction du déplacement
-        Image imageActuelle = image;
-
-        // Si il va veris l'avant ca change l'animation
-        if (velocite.getX() > 0) {
-            imageActuelle = imageAvant;
+        if (estInvincible()) {
+            // Clignotement : 0.25 s visible, 0.25 s invisible, ...
+            boolean visible = (int) (tempsInvincible / DUREE_CLIGNOTEMENT) % 2 == 0;
+            if (visible) {
+                dessinerImage(context, camera, imageTouche);
+            }
+            return;
         }
 
-        // Dessiner Gontrand
-        context.drawImage(imageActuelle, position.getX(), position.getY(), taille.getX(), taille.getY());
+        // Cas normal : image vers l'avant s'il avance, sinon l'image de base
+        Image imageActuelle = velocite.getX() > 0 ? imageAvant : image;
+        dessinerImage(context, camera, imageActuelle);
     }
 }

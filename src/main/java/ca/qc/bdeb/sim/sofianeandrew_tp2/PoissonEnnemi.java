@@ -7,9 +7,9 @@ import java.util.Random;
 
 public class PoissonEnnemi extends ObjetDuJeu {
 
-    private Image image;
 
-    public PoissonEnnemi(int niveau) {
+
+    public PoissonEnnemi(int niveau, double xApparition) {
 
         var random = new Random();
 
@@ -27,7 +27,7 @@ public class PoissonEnnemi extends ObjetDuJeu {
         double y = random.nextDouble(MainJavaFx.HEIGHT / 5.0, MainJavaFx.HEIGHT * 4.0 / 5);
 
         // Faire apparaître le poisson à droite de l'écran
-        position = new Point2D(MainJavaFx.WIDTH, y);
+        position = new Point2D(xApparition, y);
 
         // Calculer la vitesse horizontale selon le niveau
         double vx = -(100 * Math.pow(niveau, 0.33) + 200);
@@ -41,10 +41,4 @@ public class PoissonEnnemi extends ObjetDuJeu {
         acceleration = new Point2D(-500, 0);
     }
 
-    @Override
-    public void draw(GraphicsContext context) {
-
-        // Dessiner le poisson ennemi
-        context.drawImage(image, position.getX(), position.getY(), taille.getX(), taille.getY());
-    }
 }
