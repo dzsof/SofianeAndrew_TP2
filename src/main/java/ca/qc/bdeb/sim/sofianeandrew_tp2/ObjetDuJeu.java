@@ -53,6 +53,12 @@ public abstract class ObjetDuJeu {
         updatePhysique(deltaTemps);
     }
 
+    // Vrai si le point est à l'intérieur du rectangle de collision (utilisé par RayonBoss)
+    public boolean contient(Point2D point) {
+        return point.getX() >= gauche() && point.getX() <= droite()
+                && point.getY() >= haut() && point.getY() <= bas();
+    }
+
     public boolean collision(ObjetDuJeu autre) {
         return !(droite() < autre.gauche() || gauche() > autre.droite()
                 || bas() < autre.haut() || haut() > autre.bas());
@@ -63,17 +69,17 @@ public abstract class ObjetDuJeu {
     }
 
     // Dessiner l'objet
-    public void draw(GraphicsContext context, Camera camera) {
+    public  void draw(GraphicsContext context, Camera camera)
+    {
         dessinerImage(context, camera, image);
     }
 
-    protected void dessinerImage(GraphicsContext context, Camera camera, Image imageAdessiner) {
-        if (image == null) {
-            return;
-        }
+    protected  void dessinerImage(GraphicsContext context, Camera camera, Image imageAdessiner)
+    {
+        if (imageAdessiner == null) { return; }
 
         Point2D ecran = camera.versEcran(position);
-        context.drawImage(imageAdessiner, ecran.getX(), ecran.getY(), taille.getX(), taille.getY());
+        context.drawImage(imageAdessiner , ecran.getX(), ecran.getY(),taille.getX(), taille.getY());
     }
 
 

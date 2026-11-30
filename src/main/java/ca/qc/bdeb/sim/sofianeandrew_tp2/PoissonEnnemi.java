@@ -5,35 +5,54 @@ import javafx.scene.image.Image;
 
 import java.util.Random;
 
+// L'attribut "image" vient d'ObjetDuJeu : on ne le redéclare pas ici.
+// Le draw() par défaut d'ObjetDuJeu dessine le poisson avec la caméra.
+
+
+
 public class PoissonEnnemi extends ObjetDuJeu {
 
 
-    public PoissonEnnemi(int niveau, double xApparition) {
+// L'attribut "image" vient d'ObjetDuJeu : on ne le redéclare pas ici.
+    // Le draw() par défaut d'ObjetDuJeu dessine le poisson avec la caméra.
 
-        var random = new Random();
+    private static final Random RANDOM = new Random();
+    /**
+     * Poisson normal : taille, hauteur et vitesse verticale au hasard.
+     * @param xApparition bord droit de la caméra (coordonnées du monde)
+     */
+    public PoissonEnnemi(int niveau, double xApparition) {
+        this(niveau,
+                xApparition,
+                RANDOM.nextDouble(MainJavaFx.HEIGHT / 5.0, MainJavaFx.HEIGHT * 4.0 / 5),
+                RANDOM.nextDouble(50, 120),
+                RANDOM.nextDouble(-100, 100));
+    }
+
+    /**
+     * BONUS mode boss : poisson d'un banc. Taille fixe et en ligne droite
+     * (vitesse verticale nulle) pour que le banc reste aligné.
+     */
+    public PoissonEnnemi(int niveau, double x, double y, double hauteur) {
+        this(niveau, x, y, hauteur, 0);
+    }
+
+    // Constructeur commun : les deux autres l'appellent, pas de copier-coller
+    private PoissonEnnemi(int niveau, double x, double y, double hauteur, double vy) {
 
         // Choisir une image de poisson au hasard
-        int numero = random.nextInt(1, 6);
+        int numero = RANDOM.nextInt(1, 6);
         image = new Image("/Image/poisson" + numero + ".png");
 
-        // Calculer la taille en conservant les proportions de l'image
-        double hauteur = random.nextDouble(50, 120);
+        // Calculer la largeur en conservant les proportions de l'image (120 x 104)
         double largeur = hauteur * 120 / 104;
 
         taille = new Point2D(largeur, hauteur);
 
-        // Choisir la position verticale initiale
-        double y = random.nextDouble(MainJavaFx.HEIGHT / 5.0, MainJavaFx.HEIGHT * 4.0 / 5);
+        position = new Point2D(x, y);
 
-        // Faire apparaître le poisson à droite de l'écran
-        position = new Point2D(xApparition, y);
-
-        // Calculer la vitesse horizontale selon le niveau
+        // Vitesse horizontale selon le niveau, toujours vers la gauche
         double vx = -(100 * Math.pow(niveau, 0.33) + 200);
-
-        // Choisir une vitesse verticale vers le haut ou vers le bas
-        double vy = random.nextDouble(-100, 100);
-
         velocite = new Point2D(vx, vy);
 
         // Faire accélérer le poisson vers la gauche

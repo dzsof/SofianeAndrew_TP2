@@ -13,6 +13,7 @@ import java.util.Random;
 public class Partie {
 
 
+
     private Random random = new Random();
     private int niveau = 0;
     private double tempsApparition = 0;
@@ -40,9 +41,10 @@ public class Partie {
 
     private TypeProjectile typeProjectile = TypeProjectile.ETOILE;
     private double tempsDepuisTir = DELAI_TIR;
-    private double tempsAffichageNiveau = 4;
+    private double DUREE_AFFICHAGE_NIVEAU = 4;
     private double tempsFinPartie = 0;
     private boolean partiePerdue = false;
+
 
 
     // Modes activés par le clavier
@@ -56,7 +58,17 @@ public class Partie {
     private final ArrayList<PoissonEnnemi> poissons = new ArrayList<>();
     private final ArrayList<Projectile> projectiles = new ArrayList<>();
 
-    public Partie() {
+
+    // BONUS - Mode boss : un boss à vaincre à la fin de chaque niveau
+    private static final double DUREE_AFFICHAGE_BOSS = 2;
+    private final boolean modeBoss;
+    private Boss boss;
+    private double tempsAffichageBoss = 0;
+    private String messageBoss = "";
+    private Color couleurMessageBoss = Color.DARKRED;
+
+    public Partie(boolean modeBoss) {
+        this.modeBoss = modeBoss;
         nouveauNiveau();
     }
 
@@ -70,7 +82,12 @@ public class Partie {
         decor = new Decor();
         tempsApparition = 0;
         // Afficher le numéro du niveau pendant 4 secondes
-        tempsAffichageNiveau = 4;
+        DUREE_AFFICHAGE_NIVEAU = 0;
+
+        // Nouveau niveau : le boss du niveau précédent disparaît
+        boss = null;
+        tempsAffichageBoss = 0;
+        messageBoss = "";
     }
 
     private void creerPoissonsEnnemis() {
@@ -96,12 +113,13 @@ public class Partie {
             return;
         }
 
-        tempsAffichageNiveau -= deltaTemps;
+        DUREE_AFFICHAGE_NIVEAU -= deltaTemps;
         tempsDepuisTir += deltaTemps;
 
         gontrand.update(deltaTemps, camera);
         camera.suivre(gontrand);
         baril.update(deltaTemps);
+        updateBoss(deltaTemps);
 
         updatePoissons(deltaTemps);
         gererTir();
@@ -111,7 +129,7 @@ public class Partie {
         if (gontrand.getVies() <= 0) {
             partiePerdue = true;
             tempsFinPartie = DUREE_FIN_PARTIE;
-        } else if (gontrand.droite() >= LARGEUR_NIVEAU) {
+        } else if (gontrand.droite() >= LARGEUR_NIVEAU && niveauPeutFinir()) {
             nouveauNiveau();
         }
     }
@@ -124,11 +142,17 @@ public class Partie {
         decor.draw(context, camera);
         baril.draw(context, camera);
 
+        // Le boss et ses lignes (dessiné aussi une fois vaincu, pendant qu'il s'enfuit)
+        if (boss != null) {
+            boss.draw(context, camera);
+        }
+
+
         // Dessiner chaque poisson ennemi présent dans la partie
         for (var poisson : poissons) {
             poisson.draw(context, camera);
         }
-        for (var projectile : projectiles) {
+        for  (var projectile : projectiles) {
             projectile.draw(context, camera);
         }
         gontrand.draw(context, camera);
@@ -143,8 +167,11 @@ public class Partie {
         }
 
         dessinerInterface(context);
-        if (tempsAffichageNiveau > 0) {
+        if (DUREE_AFFICHAGE_NIVEAU > 0) {
             dessinerMessage(context, "NIVEAU " + niveau, Color.WHITE);
+        }
+        if (tempsAffichageBoss > 0) {
+            dessinerMessage(context, messageBoss, couleurMessageBoss);
         }
         if (partiePerdue) {
             // L'énoncé demande du rouge foncé
@@ -157,6 +184,7 @@ public class Partie {
             dessinerMessage(context, "PAUSE", Color.WHITE);
         }
     }
+
 
     // Barre de vie et projectile actuel, en haut à gauche
     private void dessinerInterface(GraphicsContext context) {
@@ -173,11 +201,14 @@ public class Partie {
 
         context.drawImage(typeProjectile.getImage(), x + LARGEUR_BARRE_VIE + 15, y - 5, 30, 30);
     }
-
     private void dessinerDebug(GraphicsContext context) {
         // Rectangles de collision
         gontrand.drawDebug(context, camera);
         baril.drawDebug(context, camera);
+        if (bossActif()) {
+            boss.drawDebug(context, camera);
+        }
+
         for (var poisson : poissons) {
             poisson.drawDebug(context, camera);
         }
@@ -201,8 +232,12 @@ public class Partie {
         context.fillText("Poissons : " + poissons.size(), 10, 50);
         context.fillText("Projectiles : " + projectiles.size(), 10, 68);
         context.fillText("Position : " + Math.round(pourcentage) + " %", 10, 86);
+        if (modeBoss) {
+            String etatBoss = boss == null ? "pas encore apparu"
+                    : boss.getVies() + " vies, phase " + boss.getPhase();
+            context.fillText("Boss : " + etatBoss, 10, 104);
+        }
     }
-
     // Flèches du champ électrique aux 50 px, seulement dans la partie visible
     private void dessinerChamp(GraphicsContext context) {
         for (double x = 0; x < LARGEUR_NIVEAU; x += 50) {
@@ -256,7 +291,6 @@ public class Partie {
         context.fillText(texte, MainJavaFx.WIDTH / 2.0, MainJavaFx.HEIGHT / 2.0);
         context.restore();
     }
-
     private void changerProjectileAuHasard() {
         TypeProjectile[] types = TypeProjectile.values();
         TypeProjectile nouveau;
@@ -272,11 +306,14 @@ public class Partie {
     private void updatePoissons(double deltaTemps) {
         // Intervalle entre deux groupes : 0.75 + 1/√niveau
         double intervalle = 0.75 + 1 / Math.sqrt(niveau);
-        tempsApparition += deltaTemps;
 
-        if (tempsApparition >= intervalle) {
-            creerPoissonsEnnemis();
-            tempsApparition -= intervalle;
+        if(!bossActif()) {
+            tempsApparition += deltaTemps;
+
+            if (tempsApparition >= intervalle) {
+                creerPoissonsEnnemis();
+                tempsApparition -= intervalle;
+            }
         }
 
         for (var poisson : poissons) {
@@ -334,6 +371,8 @@ public class Partie {
             }
         }
 
+        gererCollisionsBoss();
+
         // Baril : change de projectile une seule fois par niveau
         if (!baril.estOuvert() && gontrand.collision(baril)) {
             baril.ouvrir();
@@ -379,6 +418,78 @@ public class Partie {
      */
     public boolean estTerminee() {
         return partiePerdue && tempsFinPartie <= 0;
+    }
+
+    // ------------------------------------------------------------------
+    // BONUS - Mode boss
+    // ------------------------------------------------------------------
+
+    // Sans mode boss : toujours vrai. Avec : il faut avoir vaincu le boss.
+    private boolean niveauPeutFinir() {
+        return !modeBoss || (boss != null && boss.estVaincu());
+    }
+
+    // Vrai tant que le boss est présent et pas encore vaincu
+    private boolean bossActif() {
+        return boss != null && !boss.estVaincu();
+    }
+
+
+    private void updateBoss(double deltaTemps) {
+        tempsAffichageBoss -= deltaTemps;
+
+        if (!modeBoss) {
+            return;
+        }
+
+        // Le boss apparaît quand la caméra arrive au bout du niveau
+        if (boss == null && camera.getX() >= LARGEUR_NIVEAU - MainJavaFx.WIDTH) {
+            boss = new Boss(niveau);
+            afficherMessageBoss("BOSS !", Color.DARKRED);
+        }
+
+        if (boss == null) {
+            return;
+        }
+
+        // Le boss vise la position actuelle de Gontrand pour ses lignes
+        // (une fois vaincu, il ne fait que s'enfuir)
+        boss.update(deltaTemps, gontrand.centre());
+
+        // Les poissons de ses bancs rejoignent les autres poissons du jeu
+        poissons.addAll(boss.prendreNouveauxPoissons());
+    }
+
+    private void afficherMessageBoss(String message, Color couleur) {
+        messageBoss = message;
+        couleurMessageBoss = couleur;
+        tempsAffichageBoss = DUREE_AFFICHAGE_BOSS;
+    }
+
+    private void gererCollisionsBoss() {
+        if (!bossActif()) {
+            return;
+        }
+
+        // Contrairement aux poissons, un projectile qui touche le boss disparaît
+        // (sinon une seule étoile lui enlèverait une vie à chaque image)
+        projectiles.removeIf(projectile -> {
+            if (projectile.collision(boss)) {
+                boss.toucher();
+                return true;
+            }
+            return false;
+        });
+
+        if (boss.estVaincu()) {
+            afficherMessageBoss("BOSS VAINCU !", Color.GOLD);
+            return;
+        }
+
+        // Toucher le boss ou une de ses lignes actives fait perdre une vie à Gontrand
+        if (gontrand.collision(boss) || boss.rayonTouche(gontrand)) {
+            gontrand.toucher();
+        }
     }
 
 }

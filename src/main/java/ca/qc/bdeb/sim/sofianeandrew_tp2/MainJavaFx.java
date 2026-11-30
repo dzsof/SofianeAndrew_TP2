@@ -16,6 +16,7 @@ public class MainJavaFx extends Application {
     public static final int WIDTH = 900;
     public static final int HEIGHT = 520;
     private Stage stage;
+    private boolean modeBoss = false;
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -36,11 +37,15 @@ public class MainJavaFx extends Application {
 
     private void afficherAccueil() {
 
-        var root = new EcranAccueil();
+        var root = new EcranAccueil(modeBoss);
         var scene = new Scene(root, WIDTH, HEIGHT);
 
         // Gérer les boutons, lorsqu'on appuie ou lorsqu'on fait entrée pour l'un ou l'autre
-        root.getBtnJouer().setOnAction(event -> afficherJeu());
+        root.getBtnJouer().setOnAction(event -> {
+            // Lire le mode choisi avec le bouton « Boss de fin » avant de lancer la partie
+            modeBoss = root.isModeBoss();
+            afficherJeu();
+        });
         root.getBtnInfos().setOnAction(event -> afficherInfo());
 
         // Fermer avec Escape
@@ -80,7 +85,7 @@ public class MainJavaFx extends Application {
         var context = canvas.getGraphicsContext2D();
 
         // Créer une nouvelle partie
-        var partie = new Partie();
+        var partie = new Partie(modeBoss);
 
         // Évite qu'une touche reste considérée comme appuyée lorsqu'on quitte ou commence une nouvelle partie
         ToucheClavier.reset();
