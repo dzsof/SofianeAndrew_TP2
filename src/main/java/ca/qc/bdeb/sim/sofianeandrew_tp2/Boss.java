@@ -190,6 +190,14 @@ public class Boss extends ObjetDuJeu {
         }
     }
 
+    // BONUS - Éliminer le boss en un seul coup
+    public void oneShot() {
+        if (!estVaincu()) {
+            vies = 0;
+            devenirVaincu();
+        }
+    }
+
     // Change d'image, arrête ses attaques et commence à s'enfuir
     private void devenirVaincu() {
         image = IMAGE_VAINCU;

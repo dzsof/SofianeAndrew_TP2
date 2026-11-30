@@ -20,10 +20,11 @@ public class Sardine extends Projectile {
     }
 
     @Override
-    public void update(double deltaTemps, ArrayList<PoissonEnnemi> poissons) {
+    public void update(double deltaTemps, ArrayList<PoissonEnnemi> poissons, Boss boss) {
 
         // 1. Champ électrique au centre de la boîte de sardines
-        Point2D champ = Partie.champElectrique(poissons, centre());
+        // BONUS - Prendre également en compte le champ électrique du boss
+        Point2D champ = Partie.champElectrique(poissons, centre(), boss);
 
         // 2. Force électrique, puis accélération (F = m a)
         //    champElectrique() utilise |q| des poissons (vecteurs qui s'éloignent d'eux).

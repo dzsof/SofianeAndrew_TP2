@@ -9,13 +9,24 @@ public class Gontrand extends ObjetDuJeu {
     // L'attribut "image" vient d'ObjetDuJeu : on ne le redéclare pas ici
     private final Image imageAvant;
     private final Image imageTouche;
-    public static final int VIES_MAX = 4;
+
+    // Bonus animation
+    private boolean etaitEnMouvement = false;
+    private boolean enTransformation = false;
+    private double tempsAnimation = 0;
+    private Image animationActuelle;
+
+    // Durée de la transformation
+    private static final double DUREE_EVOLUTION = 15;
+    private double tempsEvolution = 0;
+
 
     private static final double ACCELERATION = 1000;
     private static final double FREINAGE = 500;
     private static final double VITESSE_MAX = 300;
     private static final double DUREE_INVINCIBILITE = 2;
     private static final double DUREE_CLIGNOTEMENT = 0.25;
+    public static final int VIES_MAX = 4;
 
     private int vies = VIES_MAX;
     private double tempsInvincible = 0;
@@ -68,7 +79,7 @@ public class Gontrand extends ObjetDuJeu {
 
     public void update(double deltaTemps, Camera camera) {
 
-        // Arrêter la méthode update si le temps écoulé est nul ou négatif pour éviter un calcul mauvais de l'accélération
+        // Éviter les calculs si le temps écoulé est nul ou négatif
         if (deltaTemps <= 0) {
             return;
         }
@@ -76,16 +87,23 @@ public class Gontrand extends ObjetDuJeu {
         // Le temps d'invincibilité diminue à chaque image
         tempsInvincible -= deltaTemps;
 
+        // Diminuer le temps restant de la transformation
+        if (estEvolue()) {
+            tempsEvolution -= deltaTemps;
+        }
+
         // Déterminer l'accélération selon les touches appuyées
         gererTouche(deltaTemps);
 
-        // Vitesse (limitée par limiterVitesse) puis position : physique du parent
+        // Mettre à jour la vitesse et la position
         updatePhysique(deltaTemps);
 
-        // Gontrand ne recule pas derrière la caméra et ne sort pas du niveau
+        // Empêcher Gontrand de sortir des limites du niveau
         position = new Point2D(
                 Math.clamp(position.getX(), camera.getX(), Partie.LARGEUR_NIVEAU - taille.getX()),
                 Math.clamp(position.getY(), 0, MainJavaFx.HEIGHT - taille.getY()));
+        // BONUS - Mettre à jour les animations
+        gererAnimations(deltaTemps);
     }
 
     public void recommencerNiveau() {
@@ -96,7 +114,8 @@ public class Gontrand extends ObjetDuJeu {
 
     public void toucher() {
 
-        if (tempsInvincible <= 0) {
+        // Gontrand ne perd pas de vie lorsqu'il est invincible ou évolué
+        if (tempsInvincible <= 0 && !estEvolue()) {
             vies--;
             tempsInvincible = DUREE_INVINCIBILITE;
         }
@@ -125,8 +144,14 @@ public class Gontrand extends ObjetDuJeu {
     @Override
     public void draw(GraphicsContext context, Camera camera) {
 
+        // Affichage de Gontrand évolué
+        if (estEvolue() && animationActuelle != null) {
+            dessinerImage(context, camera, animationActuelle);
+            return;
+        }
+
         if (estInvincible()) {
-            // Clignotement : 0.25 s visible, 0.25 s invisible, ...
+            // Clignotement : 0.25 s visible, 0.25 s invisible
             boolean visible = (int) (tempsInvincible / DUREE_CLIGNOTEMENT) % 2 == 0;
             if (visible) {
                 dessinerImage(context, camera, imageTouche);
@@ -134,8 +159,69 @@ public class Gontrand extends ObjetDuJeu {
             return;
         }
 
-        // Cas normal : image vers l'avant s'il avance en haut comme en bas, sinon l'image de base
+        // Affichage normal de Gontrand
         Image imageActuelle = velocite.magnitude() > 0 ? imageAvant : image;
         dessinerImage(context, camera, imageActuelle);
+    }
+
+    // Bonus - Transformer Gontrand pendant 15 secondes
+    public void evoluer() {
+        tempsEvolution = DUREE_EVOLUTION;
+
+        animationActuelle = new Image("/Image/GontrandTransfoAnimation.gif");
+        tempsAnimation = 1.92;
+        enTransformation = true;
+        etaitEnMouvement = false;
+    }
+
+    //Bonus - Vérifier si Gontrand est transformé
+    public boolean estEvolue() {
+        return tempsEvolution > 0;
+    }
+
+    // BONUS - Gérer les transitions de Gontrand évolué
+    private void gererAnimations(double deltaTemps) {
+
+        if (!estEvolue()) {
+            tempsAnimation = 0;
+            animationActuelle = null;
+            enTransformation = false;
+            return;
+        }
+
+        boolean enMouvement = velocite.magnitude() > 1;
+
+        // Laisser l'animation de transformation se terminer
+        if (enTransformation) {
+            tempsAnimation -= deltaTemps;
+
+            if (tempsAnimation > 0) {
+                return;
+            }
+
+            enTransformation = false;
+
+            // Choisir l'animation selon le mouvement
+            if (enMouvement) {
+                animationActuelle = new Image("/Image/GontrandEvolueAnimationAvance.gif");
+            } else {
+                animationActuelle = new Image("/Image/GontrandEvolueAnimationImmobile.gif");
+            }
+
+            etaitEnMouvement = enMouvement;
+            return;
+        }
+
+        // Animation lorsque Gontrand commence à avancer
+        if (enMouvement && !etaitEnMouvement) {
+            animationActuelle = new Image("/Image/GontrandEvolueAnimationAvance.gif");
+        }
+
+        // Animation lorsque Gontrand s'arrête
+        else if (!enMouvement && etaitEnMouvement) {
+            animationActuelle = new Image("/Image/GontrandEvolueAnimationImmobile.gif");
+        }
+
+        etaitEnMouvement = enMouvement;
     }
 }

@@ -7,6 +7,16 @@ import javafx.scene.image.Image;
 import java.util.ArrayList;
 
 public abstract class Projectile extends ObjetDuJeu {
+    // BONUS - Projectile lancé pendant l'évolution
+    private boolean surpuissant = false;
+
+    public void setSurpuissant(boolean surpuissant) {
+        this.surpuissant = surpuissant;
+    }
+
+    public boolean estSurpuissant() {
+        return surpuissant;
+    }
     /**
      * @param centreDepart centre de Gontrand au moment du tir
      */
@@ -22,7 +32,7 @@ public abstract class Projectile extends ObjetDuJeu {
      * Par défaut, la liste des poissons n'est pas utilisée.
      * La Sardine redéfinit cette méthode pour calculer le champ électrique.
      */
-    public void update(double deltaTemps, ArrayList<PoissonEnnemi> poissons) {
+    public void update(double deltaTemps, ArrayList<PoissonEnnemi> poissons, Boss boss) {
         update(deltaTemps);
     }
 

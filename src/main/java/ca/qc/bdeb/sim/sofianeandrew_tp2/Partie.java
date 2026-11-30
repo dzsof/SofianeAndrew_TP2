@@ -36,6 +36,10 @@ public class Partie {
     private Baril baril;
     private Decor decor;
 
+    // Bonus - Objet rare pour la transformation
+    private Perle perle;
+    private static final double CHANCE_PERLE = 0.01;
+
 
     // État de la partie
 
@@ -82,12 +86,22 @@ public class Partie {
         decor = new Decor();
         tempsApparition = 0;
         // Afficher le numéro du niveau pendant 4 secondes
-        DUREE_AFFICHAGE_NIVEAU = 0;
+        DUREE_AFFICHAGE_NIVEAU = 4;
 
         // Nouveau niveau : le boss du niveau précédent disparaît
         boss = null;
         tempsAffichageBoss = 0;
         messageBoss = "";
+
+        // BONUS - 1 % de chance de faire apparaître la perle
+        perle = null;
+
+        if (random.nextDouble() < CHANCE_PERLE) {
+            double x = LARGEUR_NIVEAU * (0.2 + random.nextDouble() * 0.6);
+            double y = random.nextDouble() * MainJavaFx.HEIGHT;
+
+            perle = new Perle(x, y);
+        }
     }
 
     private void creerPoissonsEnnemis() {
@@ -118,7 +132,13 @@ public class Partie {
 
         gontrand.update(deltaTemps, camera);
         camera.suivre(gontrand);
+
         baril.update(deltaTemps);
+        // BONUS - Faire flotter la perle
+        if (perle != null) {
+            perle.update(deltaTemps);
+        }
+
         updateBoss(deltaTemps);
 
         updatePoissons(deltaTemps);
@@ -141,6 +161,11 @@ public class Partie {
         // Fond bleu au hasard et algues/coraux, puis le baril
         decor.draw(context, camera);
         baril.draw(context, camera);
+
+        // BONUS - Afficher la perle
+        if (perle != null) {
+            perle.draw(context, camera);
+        }
 
         // Le boss et ses lignes (dessiné aussi une fois vaincu, pendant qu'il s'enfuit)
         if (boss != null) {
@@ -249,7 +274,7 @@ public class Partie {
                 var positionEcran = camera.versEcran(positionMonde);
 
                 // Orienter le champ électrique vers les poissons chargés négativement
-                Point2D champ = champElectrique(poissons, positionMonde).multiply(-1);
+                Point2D champ = champElectrique(poissons, positionMonde, boss).multiply(-1);
 
                 UtilitairesDessins.dessinerVecteurForce(positionEcran, champ, context);
             }
@@ -266,19 +291,28 @@ public class Partie {
      * Champ électrique total créé par les poissons (charge négative) en un point.
      * Distance minimale de 1 px pour éviter une valeur infinie.
      */
-    public static Point2D champElectrique(ArrayList<PoissonEnnemi> poissons, Point2D point) {
+    public static Point2D champElectrique(ArrayList<PoissonEnnemi> poissons, Point2D point, Boss boss) {
         Point2D total = Point2D.ZERO;
 
         for (var poisson : poissons) {
-            Point2D diff = point.subtract(poisson.centre());
-            double distance = Math.max(diff.magnitude(), 1);
-            double module = K * CHARGE_POISSON / (distance * distance);
-
-            // Vecteur unitaire de la particule vers le point
-            Point2D direction = diff.magnitude() == 0 ? Point2D.ZERO : diff.normalize();
-            total = total.add(direction.multiply(module));
+            total = total.add(calculerChamp(poisson.centre(), point));
         }
+
+        // Ajouter le champ électrique du boss s'il est vivant
+        if (boss != null && !boss.estVaincu()) {
+            total = total.add(calculerChamp(boss.centre(), point));
+        }
+
         return total;
+    }
+    // Calculer le champ électrique créé par un ennemi
+    private static Point2D calculerChamp(Point2D centre, Point2D point) {
+        Point2D diff = point.subtract(centre);
+        double distance = Math.max(diff.magnitude(), 1);
+        double module = K * CHARGE_POISSON / (distance * distance);
+
+        Point2D direction = diff.normalize();
+        return direction.multiply(module);
     }
 
 
@@ -353,7 +387,7 @@ public class Partie {
     private void updateProjectiles(double deltaTemps) {
         // Polymorphisme : seule la Sardine utilise la liste des poissons
         for (var projectile : projectiles) {
-            projectile.update(deltaTemps, poissons);
+            projectile.update(deltaTemps, poissons,boss);
         }
 
         // Retirer les projectiles sortis de l'écran (mémoire)
@@ -361,6 +395,13 @@ public class Partie {
     }
 
     private void gererCollisions() {
+
+        // BONUS - Transformer Gontrand lorsqu'il touche la perle
+        if (perle != null && gontrand.collision(perle)) {
+            gontrand.evoluer();
+            perle = null;
+        }
+
         // Un poisson touché par un projectile disparaît, le projectile continue
         poissons.removeIf(poisson -> estAttrape(poisson));
 
@@ -408,6 +449,8 @@ public class Partie {
             case E -> typeProjectile = TypeProjectile.SARDINE;
             case R -> gontrand.redonnerVies();
             case T -> nouveauNiveau();
+            // Bonus - La perle apparaît à une position aléatoire entre 20 % et 80 % du niveau.
+            case H -> perle = new Perle(gontrand.centre().getX() + 150, gontrand.centre().getY());
             default -> {
             }
         }
@@ -490,6 +533,7 @@ public class Partie {
         if (gontrand.collision(boss) || boss.rayonTouche(gontrand)) {
             gontrand.toucher();
         }
+
     }
 
 }
