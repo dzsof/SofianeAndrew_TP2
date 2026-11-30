@@ -372,7 +372,7 @@ public class Partie {
     // Les projectiles partent du centre de Gontrand
     private void tirer() {
         Point2D centre = gontrand.centre();
-
+        int nombreAvant = projectiles.size();
         switch (typeProjectile) {
             case ETOILE -> projectiles.add(new EtoileDeMer(centre));
             case HIPPOCAMPE -> {
@@ -381,6 +381,12 @@ public class Partie {
                 }
             }
             case SARDINE -> projectiles.add(new Sardine(centre));
+        }
+        // BONUS - Rendre les nouveaux projectiles surpuissants
+        if (gontrand.estEvolue()) {
+            for (int i = nombreAvant; i < projectiles.size(); i++) {
+                projectiles.get(i).setSurpuissant(true);
+            }
         }
     }
 
@@ -404,6 +410,11 @@ public class Partie {
 
         // Un poisson touché par un projectile disparaît, le projectile continue
         poissons.removeIf(poisson -> estAttrape(poisson));
+
+        // BONUS - Gontrand évolué élimine les poissons au contact
+        if (gontrand.estEvolue()) {
+            poissons.removeIf(poisson -> gontrand.collision(poisson));
+        }
 
         // Gontrand perd une vie (il gère lui-même son invincibilité)
         for (var poisson : poissons) {
@@ -514,11 +525,21 @@ public class Partie {
             return;
         }
 
+        // BONUS - Gontrand évolué élimine le boss au contact
+        if (gontrand.estEvolue() && gontrand.collision(boss)) {
+            boss.oneShot();
+            afficherMessageBoss("BOSS VAINCU !", Color.GOLD);
+            return;
+        }
+
         // Contrairement aux poissons, un projectile qui touche le boss disparaît
-        // (sinon une seule étoile lui enlèverait une vie à chaque image)
         projectiles.removeIf(projectile -> {
-            if (projectile.collision(boss)) {
-                boss.toucher();
+            if (!boss.estVaincu() && projectile.collision(boss)) {
+                if (projectile.estSurpuissant()) {
+                    boss.oneShot();
+                } else {
+                    boss.toucher();
+                }
                 return true;
             }
             return false;
@@ -533,7 +554,6 @@ public class Partie {
         if (gontrand.collision(boss) || boss.rayonTouche(gontrand)) {
             gontrand.toucher();
         }
-
     }
 
 }
